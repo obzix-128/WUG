@@ -2,10 +2,15 @@
 
 #include "Graph.hpp"
 
+#ifdef _DEBUG
+#include <fstream>
+#endif
+
 class StoerWagnerSolver
 {
     public:
         explicit StoerWagnerSolver(const Graph& graph);
+        ~StoerWagnerSolver();
 
         int findMinCut();
 
@@ -25,4 +30,9 @@ class StoerWagnerSolver
 
         PhaseResult runMinimumCutPhase();
         void mergeVertices(int first_node, int second_node);
+
+        #ifdef _DEBUG
+        std::ofstream debug_log_; 
+        void dumpState();         
+        #endif // _DEBUG
 };
