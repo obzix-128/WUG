@@ -24,7 +24,6 @@ do: $(OBJS)
 	@$(CXX) $(CXXFLAGS) $(CPPFLAGS) $^ -o $@
 
 test: test_do
-	@echo "Запуск тестов..."
 	@./test_do
 
 test_do: $(OBJS_NO_MAIN) $(TEST_OBJS)

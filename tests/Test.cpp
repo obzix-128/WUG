@@ -128,7 +128,6 @@ void testWikipediaGraph()
     StoerWagnerSolver solver(g);
     int min_cut = solver.findMinCut();
 
-    // Главная проверка алгоритма
     assert(min_cut == 4);
     
     std::cout << "\n--- Граф из Википедии ---\n";

@@ -31,6 +31,10 @@ class StoerWagnerSolver
         PhaseResult runMinimumCutPhase();
         void mergeVertices(int first_node, int second_node);
 
+        int getFirstActiveNode() const;
+        int findMaxWeightNode(const std::vector<int>& weights, const std::vector<bool>& in_a) const;
+        void updateWeights(int newly_added_node, const std::vector<bool>& in_a, std::vector<int>& weights) const;
+        
         #ifdef _DEBUG
         std::ofstream debug_log_; 
         void dumpState();         

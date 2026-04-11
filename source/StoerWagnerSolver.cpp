@@ -105,27 +105,67 @@ void StoerWagnerSolver::mergeVertices(int first_node, int second_node)
     active_nodes_[second_node] = false;
 }
 
+int StoerWagnerSolver::getFirstActiveNode() const
+{
+    for (int i = 0; i < num_vertices_; ++i)
+    {
+        if (active_nodes_[i])
+        {
+            return i;
+        }
+    }
+    throw std::logic_error("Не найдено ни одной активной вершины.");
+}
+
+int StoerWagnerSolver::findMaxWeightNode(const std::vector<int>& weights, const std::vector<bool>& in_a) const
+{
+    int max_weight = -1;
+    int max_vertex = -1;
+
+    for (int i = 0; i < num_vertices_; ++i)
+    {
+        if (active_nodes_[i] && !in_a[i])
+        {
+            if (weights[i] > max_weight)
+            {
+                max_weight = weights[i];
+                max_vertex = i;
+            }
+        }
+    }
+    
+    return max_vertex;
+}
+
+void StoerWagnerSolver::updateWeights(int newly_added_node, const std::vector<bool>& in_a, std::vector<int>& weights) const
+{
+    for (int i = 0; i < num_vertices_; ++i)
+    {
+        if (active_nodes_[i] && !in_a[i] && working_matrix_[newly_added_node][i].has_value())
+        {
+            weights[i] += working_matrix_[newly_added_node][i].value();
+        }
+    }
+}
+
 StoerWagnerSolver::PhaseResult StoerWagnerSolver::runMinimumCutPhase()
 {
     std::vector<bool> in_a(num_vertices_, false);
     std::vector<int> weights(num_vertices_, 0);
 
-    int start_node = -1;
     int active_count = 0;
     for (int i = 0; i < num_vertices_; ++i)
     {
         if (active_nodes_[i])
         {
-            if (start_node == -1)
-            {
-                start_node = i;
-            }
             active_count++;
         }
     }
 
+    int start_node = getFirstActiveNode();
     in_a[start_node] = true;
-
+    updateWeights(start_node, in_a, weights);
+    
     #ifdef _DEBUG
     if (debug_log_.is_open())
     {
@@ -133,33 +173,12 @@ StoerWagnerSolver::PhaseResult StoerWagnerSolver::runMinimumCutPhase()
     }
     #endif // _DEBUG
 
-    for (int i = 0; i < num_vertices_; ++i)
-    {
-        if (active_nodes_[i] && !in_a[i] && working_matrix_[start_node][i].has_value())
-        {
-            weights[i] = working_matrix_[start_node][i].value();
-        }
-    }
-
     int prev_added = -1;
     int last_added = start_node;
 
     for (int step = 1; step < active_count; ++step)
     {
-        int max_weight = -1;
-        int max_vertex = -1;
-
-        for (int i = 0; i < num_vertices_; ++i)
-        {
-            if (active_nodes_[i] && !in_a[i])
-            {
-                if (weights[i] > max_weight)
-                {
-                    max_weight = weights[i];
-                    max_vertex = i;
-                }
-            }
-        }
+        int max_vertex = findMaxWeightNode(weights, in_a);
 
         in_a[max_vertex] = true;
         prev_added = last_added;
@@ -169,23 +188,16 @@ StoerWagnerSolver::PhaseResult StoerWagnerSolver::runMinimumCutPhase()
         if (debug_log_.is_open())
         {
             debug_log_ << "  [Фаза] Добавлена вершина: " << max_vertex 
-                       << " (вес связи с A: " << max_weight << ")\n";
+                       << " (вес связи с A: " << weights[max_vertex] << ")\n";
         }
         #endif // _DEBUG
 
-        for (int i = 0; i < num_vertices_; ++i)
-        {
-            if (active_nodes_[i] && !in_a[i] && working_matrix_[max_vertex][i].has_value())
-            {
-                weights[i] += working_matrix_[max_vertex][i].value();
-            }
-        }
+        updateWeights(max_vertex, in_a, weights);
     }
 
     PhaseResult result;
     result.s = prev_added;
     result.t = last_added;
-    
     result.cut_weight = weights[last_added];
 
     return result;
