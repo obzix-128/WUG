@@ -14,10 +14,6 @@ class Graph
         void addEdge(size_t first_node, size_t second_node, int weight);
         std::optional<int> getWeight(size_t first_node, size_t second_node) const;
         size_t getNumVertices() const;
-        
-        #ifndef NDEBUG
-        friend std::ostream& operator<<(std::ostream& os, const Graph& graph);
-        #endif // NDEBUG
 
     private:
         size_t num_vertices_;

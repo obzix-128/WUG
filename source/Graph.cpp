@@ -36,25 +36,3 @@ size_t Graph::getNumVertices() const
 {
     return num_vertices_;
 }
-
-#ifndef NDEBUG
-std::ostream& operator<<(std::ostream& os, const Graph& graph)
-{
-    for (size_t i = 0; i < graph.num_vertices_; ++i)
-    {
-        for(size_t j = 0; j < graph.num_vertices_; ++j)
-        {
-            if (graph.matrix_[i * graph.num_vertices_ + j].has_value())
-            {
-                os << std::setw(4) << graph.matrix_[i * graph.num_vertices_ + j].value() << " ";
-            }
-            else
-            {
-                os << std::setw(4) << "-" << " ";
-            }
-        }
-        os << "\n";
-    }
-    return os;
-}
-#endif // NDEBUG

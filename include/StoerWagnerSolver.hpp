@@ -3,10 +3,6 @@
 #include "Graph.hpp"
 #include <cstdint>
 
-#ifndef NDEBUG
-#include <fstream>
-#endif
-
 class StoerWagnerSolver
 {
     public:
@@ -44,9 +40,4 @@ class StoerWagnerSolver
         size_t getFirstActiveNode() const;
         size_t findMaxWeightNode() const;
         void updateWeights(size_t newly_added_node);
-        
-        #ifndef NDEBUG
-        std::ofstream debug_log_; 
-        void dumpState();         
-        #endif // NDEBUG
 };

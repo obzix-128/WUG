@@ -6,9 +6,6 @@
 
 StoerWagnerSolver::StoerWagnerSolver(const Graph& graph) 
     : num_vertices_(graph.getNumVertices()), working_matrix_(), active_nodes_(), in_a_(), weights_()
-    #ifndef NDEBUG
-      , debug_log_() 
-    #endif // NDEBUG
 {
     working_matrix_.assign(num_vertices_ * num_vertices_, std::nullopt);
     active_nodes_.assign(num_vertices_, 1);
@@ -22,56 +19,11 @@ StoerWagnerSolver::StoerWagnerSolver(const Graph& graph)
             working_matrix_[i * num_vertices_ + j] = graph.getWeight(i, j);
         }
     }
-
-    #ifndef NDEBUG
-    debug_log_.open("debug_stoer_wagner.txt", std::ios::out | std::ios::trunc);
-    if (debug_log_.is_open())
-    {
-        debug_log_ << "--- Инициализация алгоритма Штёра-Вагнера ---\n";
-        dumpState();
-    }
-    #endif // NDEBUG
 }
 
 StoerWagnerSolver::~StoerWagnerSolver()
 {
-    #ifndef NDEBUG
-    if (debug_log_.is_open())
-    {
-        debug_log_.close();
-    }
-    #endif // NDEBUG
 }
-
-#ifndef NDEBUG
-void StoerWagnerSolver::dumpState()
-{
-    if (!debug_log_.is_open()) return;
-
-    debug_log_ << "Состояние матрицы:\n";
-    for (size_t i = 0; i < num_vertices_; ++i)
-    {
-        for (size_t j = 0; j < num_vertices_; ++j)
-        {
-            if (!active_nodes_[i] || !active_nodes_[j])
-            {
-                debug_log_ << std::setw(4) << "*";
-            }
-            else if (working_matrix_[i * num_vertices_ + j].has_value())
-            {
-                debug_log_ << std::setw(4) << working_matrix_[i * num_vertices_ + j].value();
-            }
-            else
-            {
-                debug_log_ << std::setw(4) << "-";
-            }
-            debug_log_ << " ";
-        }
-        debug_log_ << "\n";
-    }
-    debug_log_ << "---------------------------------------------\n";
-}
-#endif // NDEBUG
 
 void StoerWagnerSolver::mergeVertices(size_t first_node, size_t second_node)
 {
@@ -172,13 +124,6 @@ StoerWagnerSolver::PhaseResult StoerWagnerSolver::runMinimumCutPhase()
     size_t start_node = getFirstActiveNode();
     in_a_[start_node] = true;
     updateWeights(start_node);
-    
-    #ifndef NDEBUG
-    if (debug_log_.is_open())
-    {
-        debug_log_ << "  [Фаза] Старт множества A с вершины: " << start_node << "\n";
-    }
-    #endif // NDEBUG
 
     size_t prev_added = start_node;
     size_t last_added = start_node;
@@ -190,14 +135,6 @@ StoerWagnerSolver::PhaseResult StoerWagnerSolver::runMinimumCutPhase()
         in_a_[max_vertex] = true;
         prev_added = last_added;
         last_added = max_vertex;
-
-        #ifndef NDEBUG
-        if (debug_log_.is_open())
-        {
-            debug_log_ << "  [Фаза] Добавлена вершина: " << max_vertex 
-                       << " (вес связи с A: " << weights_[max_vertex] << ")\n";
-        }
-        #endif // NDEBUG
 
         updateWeights(max_vertex);
     }
@@ -227,45 +164,14 @@ int64_t StoerWagnerSolver::findMinCut()
     {
         PhaseResult phase_result = runMinimumCutPhase();
 
-        #ifndef NDEBUG
-        if (debug_log_.is_open())
-        {
-            debug_log_ << "Фаза завершена. Найдены s = " << phase_result.s 
-                       << ", t = " << phase_result.t << "\n";
-            debug_log_ << "Вес разреза фазы: " << phase_result.cut_weight << "\n";
-        }
-        #endif // NDEBUG
-
         if (phase_result.cut_weight < min_cut)
         {
             min_cut = phase_result.cut_weight;
         }
 
-        #ifndef NDEBUG
-        if (debug_log_.is_open())
-        {
-            debug_log_ << "Текущий глобальный минимальный разрез: " << min_cut << "\n";
-            debug_log_ << "Выполняется слияние вершин " << phase_result.s << " и " << phase_result.t << "...\n";
-        }
-        #endif // NDEBUG
-
         mergeVertices(phase_result.s, phase_result.t);
         active_vertices--;
-
-        #ifndef NDEBUG
-        if (debug_log_.is_open())
-        {
-            dumpState();
-        }
-        #endif // NDEBUG
     }
-
-    #ifndef NDEBUG
-    if (debug_log_.is_open())
-    {
-        debug_log_ << "=== Алгоритм завершен. Итоговый ответ: " << min_cut << " ===\n";
-    }
-    #endif // NDEBUG
 
     return min_cut;
 }

@@ -72,21 +72,6 @@ void testAddEdgeThrowsOnOutOfBounds()
     assert(caught_out_of_range);
 }
 
-#ifndef NDEBUG
-void testManualGraphPrint()
-{
-    Graph g(4);
-    g.addEdge(0, 1, 10);
-    g.addEdge(0, 2, 20);
-    g.addEdge(1, 3, 30);
-    g.addEdge(2, 3, 40);
-    
-    std::cout << "\n--- Ручной граф (4 вершины) ---\n";
-    std::cout << g;
-    std::cout << "-------------------------------\n";
-}
-#endif // NDEBUG
-
 void testMergeVertices()
 {
     Graph g(4);
@@ -305,9 +290,6 @@ int main()
     RUN_TEST(testGraphThrowsOnNegativeVertices);
     RUN_TEST(testAddEdgeThrowsOnOutOfBounds);
     RUN_TEST(testMergeVertices);
-    #ifndef NDEBUG
-    RUN_TEST(testManualGraphPrint);
-    #endif // NDEBUG
     RUN_TEST(testWikipediaGraph);
     RUN_TEST(testOverwriteEdgeWeight);
     RUN_TEST(testMatrixBoundaries);
