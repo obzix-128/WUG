@@ -9,6 +9,8 @@ class StoerWagnerSolver
 
         int findMinCut();
 
+        friend void testMergeVertices();
+
     private:
         int num_vertices_;
         std::vector<std::vector<std::optional<int>>> working_matrix_;

@@ -1,48 +1,120 @@
 #include "Graph.hpp"
+#include "StoerWagnerSolver.hpp" 
 #include <iostream>
 #include <cassert>
 #include <stdexcept>
 
 #define RUN_TEST(test_func) \
-    do { \
+    do \
+    { \
         std::cout << "[ RUN      ] " << #test_func << std::endl; \
         test_func(); \
         std::cout << "[       OK ] " << #test_func << std::endl; \
     } while (0)
 
-void test_graph_creation() {
+void testGraphCreation()
+{
     Graph g(3);
     assert(g.getNumVertices() == 3);
+    
+    for (int i = 0; i < 3; ++i)
+    {
+        for (int j = 0; j < 3; ++j)
+        {
+            assert(!g.getWeight(i, j).has_value());
+        }
+    }
 }
 
-void test_add_edge_symmetry() {
+void testAddEdgeSymmetry()
+{
     Graph g(4);
     g.addEdge(0, 2, 15);
-    assert(g.getWeight(0, 2) == 15);
-    assert(g.getWeight(2, 0) == 15);
+    g.addEdge(1, 3, 7);
+
+    assert(g.getWeight(0, 2).has_value() && g.getWeight(0, 2).value() == 15);
+    assert(g.getWeight(2, 0).has_value() && g.getWeight(2, 0).value() == 15);
+    
+    assert(g.getWeight(1, 3).has_value() && g.getWeight(1, 3).value() == 7);
+    assert(g.getWeight(3, 1).has_value() && g.getWeight(3, 1).value() == 7);
+    
+    assert(!g.getWeight(0, 1).has_value());
 }
 
-void test_exceptions() {
-    bool caught = false;
-    try {
-        Graph g(0);
-    } catch (const std::invalid_argument&) {
-        caught = true;
+void testExceptions()
+{
+    bool caught_invalid_arg = false;
+    try
+    {
+        Graph g(-1);
+    } 
+    catch (const std::invalid_argument&)
+    {
+        caught_invalid_arg = true;
     }
-    assert(caught);
+    assert(caught_invalid_arg);
+
+    Graph g(2);
+    bool caught_out_of_range = false;
+    try
+    {
+        g.addEdge(0, 5, 10);
+    } 
+    catch (const std::out_of_range&)
+    {
+        caught_out_of_range = true;
+    }
+    assert(caught_out_of_range);
 }
 
-int main() {
-    // Отключаем синхронизацию с stdio и включаем unitbuf, 
-    // чтобы каждое выражение сразу летело в терминал
-    std::cout << std::unitbuf;
+void testManualGraphPrint()
+{
+    Graph g(4);
+    g.addEdge(0, 1, 10);
+    g.addEdge(0, 2, 20);
+    g.addEdge(1, 3, 30);
+    g.addEdge(2, 3, 40);
+    
+    std::cout << "\n--- Ручной граф (4 вершины) ---\n";
+    std::cout << g;
+    std::cout << "-------------------------------\n";
+}
 
+void testMergeVertices()
+{
+    Graph g(4);
+    g.addEdge(0, 1, 10);
+    g.addEdge(0, 2, 20);
+    g.addEdge(1, 2, 30); 
+    g.addEdge(2, 3, 40); 
+
+    StoerWagnerSolver solver(g);
+
+    solver.mergeVertices(0, 2);
+
+    assert(!solver.active_nodes_[2]);
+
+    assert(solver.working_matrix_[0][1].has_value());
+    assert(solver.working_matrix_[0][1].value() == 40);
+    assert(solver.working_matrix_[1][0].value() == 40); 
+
+    assert(solver.working_matrix_[0][3].has_value());
+    assert(solver.working_matrix_[0][3].value() == 40);
+    
+    assert(!solver.working_matrix_[0][0].has_value());
+}
+
+int main() 
+{
+    std::cout << std::unitbuf;
     std::cout << "Starting tests...\n";
     
-    RUN_TEST(test_graph_creation);
-    RUN_TEST(test_add_edge_symmetry);
-    RUN_TEST(test_exceptions);
-    
+    RUN_TEST(testGraphCreation);
+    RUN_TEST(testAddEdgeSymmetry);
+    RUN_TEST(testExceptions);
+    RUN_TEST(testMergeVertices);
+    RUN_TEST(testManualGraphPrint);
+
     std::cout << "\nAll tests passed successfully!" << std::endl;
     return 0;
 }
