@@ -5,59 +5,61 @@
 #include <iostream>
 
 StoerWagnerSolver::StoerWagnerSolver(const Graph& graph) 
-    : num_vertices_(graph.getNumVertices()), working_matrix_(), active_nodes_()
-    #ifdef _DEBUG
+    : num_vertices_(graph.getNumVertices()), working_matrix_(), active_nodes_(), in_a_(), weights_()
+    #ifndef NDEBUG
       , debug_log_() 
-    #endif // _DEBUG
+    #endif // NDEBUG
 {
-    working_matrix_.assign(num_vertices_, std::vector<std::optional<int>>(num_vertices_, std::nullopt));
-    active_nodes_.assign(num_vertices_, true);
+    working_matrix_.assign(num_vertices_ * num_vertices_, std::nullopt);
+    active_nodes_.assign(num_vertices_, 1);
+    in_a_.assign(num_vertices_, false);
+    weights_.assign(num_vertices_, 0);
 
-    for (int i = 0; i < num_vertices_; ++i)
+    for (size_t i = 0; i < num_vertices_; ++i)
     {
-        for (int j = 0; j < num_vertices_; ++j)
+        for (size_t j = 0; j < num_vertices_; ++j)
         {
-            working_matrix_[i][j] = graph.getWeight(i, j);
+            working_matrix_[i * num_vertices_ + j] = graph.getWeight(i, j);
         }
     }
 
-    #ifdef _DEBUG
+    #ifndef NDEBUG
     debug_log_.open("debug_stoer_wagner.txt", std::ios::out | std::ios::trunc);
     if (debug_log_.is_open())
     {
         debug_log_ << "--- Инициализация алгоритма Штёра-Вагнера ---\n";
         dumpState();
     }
-    #endif // _DEBUG
+    #endif // NDEBUG
 }
 
 StoerWagnerSolver::~StoerWagnerSolver()
 {
-    #ifdef _DEBUG
+    #ifndef NDEBUG
     if (debug_log_.is_open())
     {
         debug_log_.close();
     }
-    #endif // _DEBUG
+    #endif // NDEBUG
 }
 
-#ifdef _DEBUG
+#ifndef NDEBUG
 void StoerWagnerSolver::dumpState()
 {
     if (!debug_log_.is_open()) return;
 
     debug_log_ << "Состояние матрицы:\n";
-    for (int i = 0; i < num_vertices_; ++i)
+    for (size_t i = 0; i < num_vertices_; ++i)
     {
-        for (int j = 0; j < num_vertices_; ++j)
+        for (size_t j = 0; j < num_vertices_; ++j)
         {
             if (!active_nodes_[i] || !active_nodes_[j])
             {
                 debug_log_ << std::setw(4) << "*";
             }
-            else if (working_matrix_[i][j].has_value())
+            else if (working_matrix_[i * num_vertices_ + j].has_value())
             {
-                debug_log_ << std::setw(4) << working_matrix_[i][j].value();
+                debug_log_ << std::setw(4) << working_matrix_[i * num_vertices_ + j].value();
             }
             else
             {
@@ -69,9 +71,9 @@ void StoerWagnerSolver::dumpState()
     }
     debug_log_ << "---------------------------------------------\n";
 }
-#endif // _DEBUG
+#endif // NDEBUG
 
-void StoerWagnerSolver::mergeVertices(int first_node, int second_node)
+void StoerWagnerSolver::mergeVertices(size_t first_node, size_t second_node)
 {
     if (first_node == second_node)
     {
@@ -84,35 +86,35 @@ void StoerWagnerSolver::mergeVertices(int first_node, int second_node)
     }
 
     // Слияние вершин
-    for (int i = 0; i < num_vertices_; ++i)
+    for (size_t i = 0; i < num_vertices_; ++i)
     {
         if (i != first_node && i != second_node && active_nodes_[i])
         {
-            if (working_matrix_[second_node][i].has_value())
+            if (working_matrix_[second_node * num_vertices_ + i].has_value())
             {
-                if (working_matrix_[first_node][i].has_value())
+                if (working_matrix_[first_node * num_vertices_ + i].has_value())
                 {
                     // Если от i-ой вершины идут ребра и к первой и ко второй вершине 
-                    working_matrix_[first_node][i] = working_matrix_[first_node][i].value() + working_matrix_[second_node][i].value();
+                    working_matrix_[first_node * num_vertices_ + i] = working_matrix_[first_node * num_vertices_ + i].value() + working_matrix_[second_node * num_vertices_ + i].value();
                 }
                 else
                 {
                     // Если от i-ой вершины ребро шло ко второй вершине
-                    working_matrix_[first_node][i] = working_matrix_[second_node][i].value();
+                    working_matrix_[first_node * num_vertices_ + i] = working_matrix_[second_node * num_vertices_ + i].value();
                 }
                 // Поддерживаем симметричность матрицы
-                working_matrix_[i][first_node] = working_matrix_[first_node][i];
+                working_matrix_[i * num_vertices_ + first_node] = working_matrix_[first_node * num_vertices_ + i];
             }
         }
     }
     
     // Помечаем вершину неактивной
-    active_nodes_[second_node] = false;
+    active_nodes_[second_node] = 0;
 }
 
-int StoerWagnerSolver::getFirstActiveNode() const
+size_t StoerWagnerSolver::getFirstActiveNode() const
 {
-    for (int i = 0; i < num_vertices_; ++i)
+    for (size_t i = 0; i < num_vertices_; ++i)
     {
         if (active_nodes_[i])
         {
@@ -122,18 +124,18 @@ int StoerWagnerSolver::getFirstActiveNode() const
     throw std::logic_error("Не найдено ни одной активной вершины.");
 }
 
-int StoerWagnerSolver::findMaxWeightNode(const std::vector<int>& weights, const std::vector<bool>& in_a) const
+size_t StoerWagnerSolver::findMaxWeightNode() const
 {
-    int max_weight = -1;
-    int max_vertex = -1;
+    int64_t max_weight = -1;
+    size_t max_vertex = 0;
 
-    for (int i = 0; i < num_vertices_; ++i)
+    for (size_t i = 0; i < num_vertices_; ++i)
     {
-        if (active_nodes_[i] && !in_a[i])
+        if (active_nodes_[i] && !in_a_[i])
         {
-            if (weights[i] > max_weight)
+            if (weights_[i] > max_weight)
             {
-                max_weight = weights[i];
+                max_weight = weights_[i];
                 max_vertex = i;
             }
         }
@@ -142,27 +144,24 @@ int StoerWagnerSolver::findMaxWeightNode(const std::vector<int>& weights, const 
     return max_vertex;
 }
 
-void StoerWagnerSolver::updateWeights(int newly_added_node, const std::vector<bool>& in_a, std::vector<int>& weights) const
+void StoerWagnerSolver::updateWeights(size_t newly_added_node)
 {
-    for (int i = 0; i < num_vertices_; ++i)
+    for (size_t i = 0; i < num_vertices_; ++i)
     {
-        if (active_nodes_[i] && !in_a[i] && working_matrix_[newly_added_node][i].has_value())
+        if (active_nodes_[i] && !in_a_[i] && working_matrix_[newly_added_node * num_vertices_ + i].has_value())
         {
-            weights[i] += working_matrix_[newly_added_node][i].value();
+            weights_[i] += working_matrix_[newly_added_node * num_vertices_ + i].value();
         }
     }
 }
 
 StoerWagnerSolver::PhaseResult StoerWagnerSolver::runMinimumCutPhase()
 {
-    // Создаём пустое множество A
-    std::vector<bool> in_a(num_vertices_, false);
+    in_a_.assign(num_vertices_, false);
+    weights_.assign(num_vertices_, 0);
 
-    // weights[i] хранит сумму весов ребер от вершины i ко всем вершинам во множестве A
-    std::vector<int> weights(num_vertices_, 0);
-
-    int active_count = 0;
-    for (int i = 0; i < num_vertices_; ++i)
+    size_t active_count = 0;
+    for (size_t i = 0; i < num_vertices_; ++i)
     {
         if (active_nodes_[i])
         {
@@ -170,53 +169,53 @@ StoerWagnerSolver::PhaseResult StoerWagnerSolver::runMinimumCutPhase()
         }
     }
 
-    int start_node = getFirstActiveNode();
-    in_a[start_node] = true;
-    updateWeights(start_node, in_a, weights);
+    size_t start_node = getFirstActiveNode();
+    in_a_[start_node] = true;
+    updateWeights(start_node);
     
-    #ifdef _DEBUG
+    #ifndef NDEBUG
     if (debug_log_.is_open())
     {
         debug_log_ << "  [Фаза] Старт множества A с вершины: " << start_node << "\n";
     }
-    #endif // _DEBUG
+    #endif // NDEBUG
 
-    int prev_added = -1;
-    int last_added = start_node;
+    size_t prev_added = start_node;
+    size_t last_added = start_node;
 
-    for (int step = 1; step < active_count; ++step)
+    for (size_t step = 1; step < active_count; ++step)
     {
-        int max_vertex = findMaxWeightNode(weights, in_a);
+        size_t max_vertex = findMaxWeightNode();
 
-        in_a[max_vertex] = true;
+        in_a_[max_vertex] = true;
         prev_added = last_added;
         last_added = max_vertex;
 
-        #ifdef _DEBUG
+        #ifndef NDEBUG
         if (debug_log_.is_open())
         {
             debug_log_ << "  [Фаза] Добавлена вершина: " << max_vertex 
-                       << " (вес связи с A: " << weights[max_vertex] << ")\n";
+                       << " (вес связи с A: " << weights_[max_vertex] << ")\n";
         }
-        #endif // _DEBUG
+        #endif // NDEBUG
 
-        updateWeights(max_vertex, in_a, weights);
+        updateWeights(max_vertex);
     }
 
     PhaseResult result;
     result.s = prev_added;
     result.t = last_added;
-    result.cut_weight = weights[last_added];
+    result.cut_weight = weights_[last_added];
 
     return result;
 }
 
-int StoerWagnerSolver::findMinCut()
+int64_t StoerWagnerSolver::findMinCut()
 {
-    int min_cut = std::numeric_limits<int>::max();
-    int active_vertices = 0;
+    int64_t min_cut = std::numeric_limits<int64_t>::max();
+    size_t active_vertices = 0;
 
-    for (int i = 0; i < num_vertices_; ++i)
+    for (size_t i = 0; i < num_vertices_; ++i)
     {
         if (active_nodes_[i])
         {
@@ -228,45 +227,45 @@ int StoerWagnerSolver::findMinCut()
     {
         PhaseResult phase_result = runMinimumCutPhase();
 
-        #ifdef _DEBUG
+        #ifndef NDEBUG
         if (debug_log_.is_open())
         {
             debug_log_ << "Фаза завершена. Найдены s = " << phase_result.s 
                        << ", t = " << phase_result.t << "\n";
             debug_log_ << "Вес разреза фазы: " << phase_result.cut_weight << "\n";
         }
-        #endif // _DEBUG
+        #endif // NDEBUG
 
         if (phase_result.cut_weight < min_cut)
         {
             min_cut = phase_result.cut_weight;
         }
 
-        #ifdef _DEBUG
+        #ifndef NDEBUG
         if (debug_log_.is_open())
         {
             debug_log_ << "Текущий глобальный минимальный разрез: " << min_cut << "\n";
             debug_log_ << "Выполняется слияние вершин " << phase_result.s << " и " << phase_result.t << "...\n";
         }
-        #endif // _DEBUG
+        #endif // NDEBUG
 
         mergeVertices(phase_result.s, phase_result.t);
         active_vertices--;
 
-        #ifdef _DEBUG
+        #ifndef NDEBUG
         if (debug_log_.is_open())
         {
             dumpState();
         }
-        #endif // _DEBUG
+        #endif // NDEBUG
     }
 
-    #ifdef _DEBUG
+    #ifndef NDEBUG
     if (debug_log_.is_open())
     {
         debug_log_ << "=== Алгоритм завершен. Итоговый ответ: " << min_cut << " ===\n";
     }
-    #endif // _DEBUG
+    #endif // NDEBUG
 
     return min_cut;
 }

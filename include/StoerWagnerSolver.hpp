@@ -1,8 +1,9 @@
 #pragma once
 
 #include "Graph.hpp"
+#include <cstdint>
 
-#ifdef _DEBUG
+#ifndef NDEBUG
 #include <fstream>
 #endif
 
@@ -13,36 +14,39 @@ class StoerWagnerSolver
         ~StoerWagnerSolver();
 
         // Запускает алгоритм и возвращает вес минимального разреза
-        int findMinCut();
+        int64_t findMinCut();
 
         friend void testMergeVertices();
 
     private:
-        int num_vertices_;
+        size_t num_vertices_;
 
         // Копия матрицы для работы алгоритма (нужна, так как в ходе алгоритма будем объединять вершины)
-        std::vector<std::vector<std::optional<int>>> working_matrix_;
+        std::vector<std::optional<int64_t>> working_matrix_;
         
         // Чтобы не реаллоцировать матрицу, будем помечать неактивные вершины
-        std::vector<bool> active_nodes_;
+        std::vector<uint8_t> active_nodes_;
+
+        std::vector<bool> in_a_;
+        std::vector<int64_t> weights_;
 
         struct PhaseResult 
         {
-            int s;
-            int t;
-            int cut_weight;
+            size_t s;
+            size_t t;
+            int64_t cut_weight;
         };
 
         PhaseResult runMinimumCutPhase();
-        void mergeVertices(int first_node, int second_node);
+        void mergeVertices(size_t first_node, size_t second_node);
 
         // Вспомогательные методы, используемые в runMinimumCutPhase
-        int getFirstActiveNode() const;
-        int findMaxWeightNode(const std::vector<int>& weights, const std::vector<bool>& in_a) const;
-        void updateWeights(int newly_added_node, const std::vector<bool>& in_a, std::vector<int>& weights) const;
+        size_t getFirstActiveNode() const;
+        size_t findMaxWeightNode() const;
+        void updateWeights(size_t newly_added_node);
         
-        #ifdef _DEBUG
+        #ifndef NDEBUG
         std::ofstream debug_log_; 
         void dumpState();         
-        #endif // _DEBUG
+        #endif // NDEBUG
 };

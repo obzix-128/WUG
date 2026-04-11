@@ -1,4 +1,4 @@
-CPPFLAGS := -D_DEBUG -D_EJUDGE_CLIENT_SIDE -I./include
+CPPFLAGS := -D_DEBUG -D_EJUDGE_CLIENT_SIDE -I./include 
 CXXFLAGS := -std=c++17 -Wall -Wextra -Wshadow -Winit-self -Wredundant-decls \
             -Wcast-align -Wundef -Wfloat-equal -Winline -Wunreachable-code \
             -Wmissing-include-dirs -Wswitch-enum -Wswitch-default -Weffc++ \
