@@ -3,7 +3,6 @@
 #include <cassert>
 #include <stdexcept>
 
-// Макрос для запуска тестов: печатает название ПЕРЕД запуском и сбрасывает буфер
 #define RUN_TEST(test_func) \
     do { \
         std::cout << "[ RUN      ] " << #test_func << std::endl; \
@@ -14,7 +13,6 @@
 void test_graph_creation() {
     Graph g(3);
     assert(g.getNumVertices() == 3);
-    // Проверка весов...
 }
 
 void test_add_edge_symmetry() {
@@ -44,7 +42,7 @@ int main() {
     RUN_TEST(test_graph_creation);
     RUN_TEST(test_add_edge_symmetry);
     RUN_TEST(test_exceptions);
-
+    
     std::cout << "\nAll tests passed successfully!" << std::endl;
     return 0;
 }
