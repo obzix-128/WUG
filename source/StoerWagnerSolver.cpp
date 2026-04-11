@@ -83,6 +83,7 @@ void StoerWagnerSolver::mergeVertices(int first_node, int second_node)
         throw std::logic_error("Нельзя слить уже удаленные (неактивные) вершины.");
     }
 
+    // Слияние вершин
     for (int i = 0; i < num_vertices_; ++i)
     {
         if (i != first_node && i != second_node && active_nodes_[i])
@@ -91,17 +92,21 @@ void StoerWagnerSolver::mergeVertices(int first_node, int second_node)
             {
                 if (working_matrix_[first_node][i].has_value())
                 {
+                    // Если от i-ой вершины идут ребра и к первой и ко второй вершине 
                     working_matrix_[first_node][i] = working_matrix_[first_node][i].value() + working_matrix_[second_node][i].value();
                 }
                 else
                 {
+                    // Если от i-ой вершины ребро шло ко второй вершине
                     working_matrix_[first_node][i] = working_matrix_[second_node][i].value();
                 }
+                // Поддерживаем симметричность матрицы
                 working_matrix_[i][first_node] = working_matrix_[first_node][i];
             }
         }
     }
     
+    // Помечаем вершину неактивной
     active_nodes_[second_node] = false;
 }
 
@@ -150,7 +155,10 @@ void StoerWagnerSolver::updateWeights(int newly_added_node, const std::vector<bo
 
 StoerWagnerSolver::PhaseResult StoerWagnerSolver::runMinimumCutPhase()
 {
+    // Создаём пустое множество A
     std::vector<bool> in_a(num_vertices_, false);
+
+    // weights[i] хранит сумму весов ребер от вершины i ко всем вершинам во множестве A
     std::vector<int> weights(num_vertices_, 0);
 
     int active_count = 0;

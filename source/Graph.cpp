@@ -1,6 +1,6 @@
 #include "Graph.hpp"
-#include <iomanip> // Для вывода
-#include <stdexcept> // Для исключений
+#include <iomanip> 
+#include <stdexcept> 
 
 Graph::Graph(int num_vertices) : num_vertices_(num_vertices), matrix_()
 {
@@ -18,6 +18,8 @@ void Graph::addEdge(int first_node, int second_node, int weight)
     {
         throw std::out_of_range("Индекс вершины выходит за границы графа.");
     }
+
+    // Так как граф неориентированный, матрица будет симметричной
     matrix_[first_node][second_node] = weight;
     matrix_[second_node][first_node] = weight;
 }
@@ -37,6 +39,7 @@ int Graph::getNumVertices() const
     return num_vertices_;
 }
 
+#ifdef _DEBUG
 std::ostream& operator<<(std::ostream& os, const Graph& graph)
 {
     for (int i = 0; i < graph.num_vertices_; ++i)
@@ -56,3 +59,4 @@ std::ostream& operator<<(std::ostream& os, const Graph& graph)
     }
     return os;
 }
+#endif // _DEBUG
