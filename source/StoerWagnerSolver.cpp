@@ -79,7 +79,6 @@ void StoerWagnerSolver::mergeVertices(size_t first_node, size_t second_node)
     {
         throw std::invalid_argument("Нельзя слить вершину саму с собой.");
     }
-    
     if (!active_nodes_[first_node] || !active_nodes_[second_node])
     {
         throw std::logic_error("Нельзя слить уже удаленные (неактивные) вершины.");
